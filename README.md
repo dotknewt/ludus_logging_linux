@@ -14,7 +14,6 @@ Install auditd and Laurel with a separately managed Linux audit policy fragment.
 roles:
   - name: dotknewt.ludus_logging_linux
     src: https://github.com/dotknewt/ludus_logging_linux
-    version: 2.0.0
 ```
 
 ## Range Config
