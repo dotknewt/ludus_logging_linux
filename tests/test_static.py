@@ -125,7 +125,7 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue((ROLE / path).is_file(), f"missing native role artifact: {path}")
         galaxy = self.meta.get("galaxy_info", {})
-        self.assertEqual(galaxy.get("role_name"), "linux_logging")
+        self.assertEqual(galaxy.get("role_name"), "ludus_logging_linux")
         self.assertEqual(galaxy.get("author"), "dotknewt")
         self.assertEqual(galaxy.get("min_ansible_version"), "2.16")
         self.assertEqual(self.meta.get("dependencies"), [], "the role must not depend on its collector sibling")
@@ -135,15 +135,15 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
         self.assertTrue(any(p.get("name") == "Ubuntu" and any(v in p.get("versions", []) for v in ("26.04", "resolute")) for p in platforms))
 
     def test_public_defaults_define_reader_and_laurel_identity(self):
-        self.assertEqual(self.defaults.get("ludus_linux_logging_read_users"), ["debian"])
-        self.assertEqual(self.defaults.get("ludus_linux_logging_laurel_log_dir"), "/var/log/laurel")
-        self.assertEqual(self.defaults.get("ludus_linux_logging_laurel_user"), "_laurel")
+        self.assertEqual(self.defaults.get("ludus_logging_linux_read_users"), ["debian"])
+        self.assertEqual(self.defaults.get("ludus_logging_linux_laurel_log_dir"), "/var/log/laurel")
+        self.assertEqual(self.defaults.get("ludus_logging_linux_laurel_user"), "_laurel")
         for key in self.defaults:
-            self.assertTrue(key.startswith("ludus_linux_logging_"), f"un-namespaced default {key}")
+            self.assertTrue(key.startswith("ludus_logging_linux_"), f"un-namespaced default {key}")
 
     def test_persisted_generated_file_markers_keep_legacy_protocol_identity(self):
         marker = "Managed by ludus_linux_logging"
-        helper = _read(ROLE / "filter_plugins/ludus_linux_logging.py")
+        helper = _read(ROLE / "filter_plugins/ludus_logging_linux.py")
         template = _read(ROLE / "templates/laurel.conf.j2")
         tasks = _read(ROLE / "tasks/main.yml")
         self.assertIn(marker, helper)
@@ -195,13 +195,13 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
         self.assertTrue(assertions, "fail-closed platform/input/user guards are missing")
         self.assertLess(min(assertions), first_mutation, "platform and safe-input checks must precede mutation")
         text = self.production
-        for contract in ("ansible_distribution", "ansible_distribution_version", "ansible_architecture", "ansible_service_mgr", "getent", "ludus_linux_logging_read_users"):
+        for contract in ("ansible_distribution", "ansible_distribution_version", "ansible_architecture", "ansible_service_mgr", "getent", "ludus_logging_linux_read_users"):
             self.assertIn(contract, text, f"missing pre-mutation guard for {contract}")
         self.assertRegex(self.readme, r"(?i)(does not|never|must not).{0,80}(create|change).{0,80}(template|login|account)")
         user_tasks = [(task, _module(task, "user")) for task in self.tasks if _module(task, "user") is not None]
         self.assertTrue(user_tasks, "role must create the dedicated Laurel service account")
         for task, args in user_tasks:
-            self.assertIn(args.get("name"), ("{{ ludus_linux_logging_laurel_user }}", "_laurel"),
+            self.assertIn(args.get("name"), ("{{ ludus_logging_linux_laurel_user }}", "_laurel"),
                           f"user task may manage only the role's Laurel identity: {task.get('name')}")
             self.assertIs(args.get("system"), True, "Laurel identity must be a system account")
 
@@ -292,7 +292,7 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
         self.assertIn("int > 0", conditions)
         platform_guard = next(task for task in self.tasks if task.get("name") == "Validate platform, public inputs, and path ownership boundaries before mutation")
         platform_conditions = " ".join(str(item) for item in _module(platform_guard, "assert").get("that", []))
-        self.assertIn("ludus_linux_logging_laurel_log_dir", platform_conditions)
+        self.assertIn("ludus_logging_linux_laurel_log_dir", platform_conditions)
         self.assertIn("/var/log/", platform_conditions)
         self.assertIn("/var/log/audit", platform_conditions)
         type_guard = next(task for task in self.tasks if task.get("name") == "Refuse symlinked role-owned targets and unmanaged existing files")
@@ -323,7 +323,7 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
             task for task in self.tasks
             if task.get("name") == "Decide whether a managed apply is actually required"
         )
-        expression = str((_module(decision, "set_fact") or {}).get("ludus_linux_logging_needs_apply", ""))
+        expression = str((_module(decision, "set_fact") or {}).get("ludus_logging_linux_needs_apply", ""))
         for required in (
             "initial_service_state.stdout != 'active'",
             "desired_digests.rules", "desired_digests.config", "desired_digests.plugin",
@@ -338,7 +338,7 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
             "Clear pending marker only after successful apply gates and digest write",
         ):
             task = next(task for task in self.tasks if task.get("name") == name)
-            self.assertIn("ludus_linux_logging_needs_apply", str(task.get("when")), name)
+            self.assertIn("ludus_logging_linux_needs_apply", str(task.get("when")), name)
 
     def test_prior_config_and_plugin_digest_expressions_parse_as_real_jinja(self):
         task = next(
@@ -346,7 +346,7 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
             if task.get("name") == "Compute exact prior managed-file digests"
         )
         digest_values = (_module(task, "set_fact") or {}).get(
-            "ludus_linux_logging_prior_managed_file_digests", {}
+            "ludus_logging_linux_prior_managed_file_digests", {}
         )
         self.assertEqual(set(digest_values), {"rules", "config", "plugin"})
         environment = Environment()
@@ -356,8 +356,8 @@ class NativeLinuxLoggingStaticContract(unittest.TestCase):
                 self.assertIsNotNone(parsed)
 
     def test_auditd_loader_supports_debian_rules_service_and_legacy_post_hook(self):
-        helper_path = ROLE / "filter_plugins/ludus_linux_logging.py"
-        spec = importlib.util.spec_from_file_location("ludus_linux_logging_filter", helper_path)
+        helper_path = ROLE / "filter_plugins/ludus_logging_linux.py"
+        spec = importlib.util.spec_from_file_location("ludus_logging_linux_filter", helper_path)
         helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(helper)
         inspect_loader = getattr(helper, "auditd_loader_contract", None)
@@ -390,8 +390,8 @@ ExecStart=/usr/bin/true
         self.assertIsNone(inspect_loader(missing_ordering, _DEBIAN13_RULES_UNIT))
 
     def test_auditd_loader_result_helpers_check_recorded_execution_status(self):
-        helper_path = ROLE / "filter_plugins/ludus_linux_logging.py"
-        spec = importlib.util.spec_from_file_location("ludus_linux_logging_filter", helper_path)
+        helper_path = ROLE / "filter_plugins/ludus_logging_linux.py"
+        spec = importlib.util.spec_from_file_location("ludus_logging_linux_filter", helper_path)
         helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(helper)
         rules_result_succeeded = getattr(helper, "auditd_rules_loader_succeeded", None)
@@ -468,10 +468,10 @@ ExecStart=/usr/bin/true
     def test_audit_rule_application_is_content_gated_not_metadata_gated(self):
         decision = self._required_task("Decide whether managed audit rule content changed")
         decision_expression = str((_module(decision, "set_fact") or {}).get(
-            "ludus_linux_logging_rules_content_changed", ""
+            "ludus_logging_linux_rules_content_changed", ""
         ))
-        self.assertIn("ludus_linux_logging_prior_rules", decision_expression)
-        self.assertIn("ludus_linux_logging_managed_rules", decision_expression)
+        self.assertIn("ludus_logging_linux_prior_rules", decision_expression)
+        self.assertIn("ludus_logging_linux_managed_rules", decision_expression)
 
         rule_copy = self._required_task("Install separate managed Linux audit rules fragment")
         self.assertNotIn("Load only the managed audit rules fragment", str(rule_copy.get("notify")),
@@ -481,18 +481,18 @@ ExecStart=/usr/bin/true
 
         load_request = self._required_task("Request scoped rule load for changed rule content")
         self.assertIsNotNone(_module(load_request, "debug"), "content-only trigger must not mutate host state")
-        self.assertIn("ludus_linux_logging_rules_content_changed", str(load_request.get("changed_when")))
+        self.assertIn("ludus_logging_linux_rules_content_changed", str(load_request.get("changed_when")))
         self.assertIn("Load only the managed audit rules fragment", str(load_request.get("notify")))
 
         generation = self._required_task("Generate persistent merged rules from rules.d without loading them")
-        self.assertIn("ludus_linux_logging_rules_content_changed", str(generation.get("when")))
-        self.assertNotIn("ludus_linux_logging_rules_file.changed", str(generation.get("when")))
+        self.assertIn("ludus_logging_linux_rules_content_changed", str(generation.get("when")))
+        self.assertNotIn("ludus_logging_linux_rules_file.changed", str(generation.get("when")))
 
         handlers = _yaml(ROLE / "handlers/main.yml")
         rule_handler = next(handler for handler in handlers
                             if handler.get("name") == "Load only the managed audit rules fragment")
         self.assertIn("initial_service_state.stdout == 'active'", str(rule_handler.get("when")))
-        rules_helper = _read(ROLE / "filter_plugins/ludus_linux_logging.py")
+        rules_helper = _read(ROLE / "filter_plugins/ludus_logging_linux.py")
         self.assertIn('tokens[0] in {"-D", "-e", "-i"}', rules_helper)
         commands = [str(_module(task, "command") or {}) for task in self.tasks]
         self.assertFalse(any("auditctl" in command and "-D" in command for command in commands))
@@ -501,15 +501,15 @@ ExecStart=/usr/bin/true
     def test_unapplied_laurel_digests_notify_reconfigure_even_when_copy_is_unchanged(self):
         decision = self._required_task("Decide whether Laurel configuration requires reconfiguration")
         expression = str((_module(decision, "set_fact") or {}).get(
-            "ludus_linux_logging_config_reload_required", ""
+            "ludus_logging_linux_config_reload_required", ""
         ))
         for key in ("config", "plugin"):
-            self.assertIn(f"ludus_linux_logging_desired_digests.{key}", expression)
-        self.assertIn("ludus_linux_logging_prior_applied_text", expression)
+            self.assertIn(f"ludus_logging_linux_desired_digests.{key}", expression)
+        self.assertIn("ludus_logging_linux_prior_applied_text", expression)
 
         request = self._required_task("Request auditd reconfiguration for unapplied Laurel digests")
         self.assertIsNotNone(_module(request, "debug"), "digest-only trigger must not mutate host state")
-        self.assertIn("ludus_linux_logging_config_reload_required", str(request.get("changed_when")))
+        self.assertIn("ludus_logging_linux_config_reload_required", str(request.get("changed_when")))
         self.assertIn("Reload auditd configuration without restarting the service", str(request.get("notify")))
         reload_handler = next(
             handler for handler in _yaml(ROLE / "handlers/main.yml")
@@ -518,7 +518,7 @@ ExecStart=/usr/bin/true
         self.assertIn("initial_service_state.stdout == 'active'", str(reload_handler.get("when")))
 
     def test_upstream_rule_omissions_are_narrow_and_explicit(self):
-        helper = _read(ROLE / "filter_plugins/ludus_linux_logging.py")
+        helper = _read(ROLE / "filter_plugins/ludus_logging_linux.py")
         self.assertIn('tokens[0] in {"-D", "-e", "-i"}', helper)
         self.assertIn("unresolvable named {database} operand {operand}", helper)
         self.assertIn("SELinux absent for predicate {predicate}", helper)

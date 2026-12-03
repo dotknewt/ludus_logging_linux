@@ -1,6 +1,6 @@
 ---
 galaxy_info:
-  role_name: linux_logging
+  role_name: ludus_logging_linux
   author: dotknewt
   description: Install auditd and Laurel with a separately managed Linux audit policy fragment.
   license: AGPL-3.0-or-later

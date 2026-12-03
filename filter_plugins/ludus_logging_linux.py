@@ -248,7 +248,7 @@ def transform_audit_rules(
             continue
         tokens = _audit_tokens(stripped)
         if tokens and tokens[0] in {"-D", "-e", "-i"}:
-            output.append(f"# ludus_linux_logging omitted global control {tokens[0]}: {stripped}")
+            output.append(f"# ludus_logging_linux omitted global control {tokens[0]}: {stripped}")
             continue
         reasons: list[str] = []
         for path in extract_audit_paths(stripped):
@@ -272,9 +272,9 @@ def transform_audit_rules(
             if field in _SELINUX_FIELDS and not selinux_present:
                 reasons.append(f"SELinux absent for predicate {predicate}")
         if reasons:
-            output.append(f"# ludus_linux_logging omitted ({'; '.join(reasons)}): {stripped}")
+            output.append(f"# ludus_logging_linux omitted ({'; '.join(reasons)}): {stripped}")
         elif stripped in seen_active:
-            output.append(f"# ludus_linux_logging omitted exact duplicate rule: {stripped}")
+            output.append(f"# ludus_logging_linux omitted exact duplicate rule: {stripped}")
         else:
             output.append(line)
             seen_active.add(stripped)
@@ -300,13 +300,13 @@ def transform_laurel_config(text: str, log_dir: str, log_file: str, user: str, r
 class FilterModule:
     def filters(self):
         return {
-            "ludus_linux_logging_extract_audit_paths": extract_audit_paths,
-            "ludus_linux_logging_extract_audit_identities": extract_audit_identities,
-            "ludus_linux_logging_extract_selinux_predicates": extract_selinux_predicates,
-            "ludus_linux_logging_transform_audit_rules": transform_audit_rules,
-            "ludus_linux_logging_transform_laurel_config": transform_laurel_config,
-            "ludus_linux_logging_validate_auditd_startpost": validate_auditd_startpost,
-            "ludus_linux_logging_auditd_startpost_succeeded": auditd_startpost_succeeded,
-            "ludus_linux_logging_auditd_loader_contract": auditd_loader_contract,
-            "ludus_linux_logging_auditd_rules_loader_succeeded": auditd_rules_loader_succeeded,
+            "ludus_logging_linux_extract_audit_paths": extract_audit_paths,
+            "ludus_logging_linux_extract_audit_identities": extract_audit_identities,
+            "ludus_logging_linux_extract_selinux_predicates": extract_selinux_predicates,
+            "ludus_logging_linux_transform_audit_rules": transform_audit_rules,
+            "ludus_logging_linux_transform_laurel_config": transform_laurel_config,
+            "ludus_logging_linux_validate_auditd_startpost": validate_auditd_startpost,
+            "ludus_logging_linux_auditd_startpost_succeeded": auditd_startpost_succeeded,
+            "ludus_logging_linux_auditd_loader_contract": auditd_loader_contract,
+            "ludus_logging_linux_auditd_rules_loader_succeeded": auditd_rules_loader_succeeded,
         }
